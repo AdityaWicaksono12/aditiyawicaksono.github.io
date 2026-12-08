@@ -450,7 +450,7 @@
       { title: "Moth to a Flame", artist: "The Weeknd", lookupTitle: "Moth To A Flame", lookupArtists: ["Swedish House Mafia & The Weeknd", "Swedish House Mafia, The Weeknd"] },
       { title: "The Hills", artist: "The Weeknd" },
       { title: "After Hours", artist: "The Weeknd" },
-      { title: "Blinding Lights", artist: "The Weeknd", preferredCollectionNames: ["After Hours", "After Hours (Deluxe)"] },
+      { title: "Blinding Lights", artist: "The Weeknd" },
       { title: "Heaven and Back", artist: "Chase Atlantic", lookupTitle: "HEAVEN AND BACK" },
       { title: "Friends", artist: "Chase Atlantic", lookupTitle: "Friends" },
       { title: "Consume", artist: "Chase Atlantic", lookupTitle: "Consume (feat. GOON DES GARCONS*)" },
@@ -669,17 +669,8 @@
         return titleMatch && artistMatch && result.artworkUrl100;
       });
 
-      const preferredCollections = (song.preferredCollectionNames || []).map(normaliseMetadata);
-      const rankedMatches = exactMatches
-        .map(result => {
-          const collectionName = normaliseMetadata(result.collectionName);
-          const collectionScore = preferredCollections.includes(collectionName) ? 2 : 0;
-          const previewScore = result.previewUrl ? 1 : 0;
-          return { result, score: collectionScore * 10 + previewScore };
-        })
-        .sort((a, b) => b.score - a.score);
-
-      return rankedMatches[0]?.result || null;
+      // Prefer a result that has both the official cover and a playable preview.
+      return exactMatches.find(result => result.previewUrl) || exactMatches[0] || null;
     }
 
     async function lookupITunesTrack(song, index) {
