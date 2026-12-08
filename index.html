@@ -425,7 +425,6 @@
   <script>
     // Collection data — keep local poster and game artwork in /assets.
     const movies = [
-      { title: "Jumanji: Welcome to the Jungle (2017)", file: "jumanji-welcome-to-the-jungle-2017.jpg", remote: "https://www.impawards.com/2017/posters/jumanji_welcome_to_the_jungle_ver6_xlg.jpg" },
       { title: "The Odyssey (2026)", file: "the-odyssey-2026.jpg", remote: "https://dx35vtwkllhj9.cloudfront.net/universalstudios/the-odyssey/images/regions/ca/onesheet.jpg" },
       { title: "The Dark Knight (2008)", file: "the-dark-knight-2008.jpg", remote: "https://pixieposters.co.uk/cdn/shop/files/the_dark_knight-p218439_f76348f8-02af-4331-8295-22013ae584cd_2048x.jpg?v=1717604769" },
       { title: "World War Z (2013)", file: "world-war-z-2013.jpg", remote: "https://m.media-amazon.com/images/S/pv-target-images/b710218af07be92d581a3658e3eb4082df0547c02751352e21e111a1ec109882.jpg", remotes: ["https://www.kinofilms.ua/images/photos/w680/308134.jpg"] },
@@ -450,7 +449,7 @@
       { title: "Moth to a Flame", artist: "The Weeknd", lookupTitle: "Moth To A Flame", lookupArtists: ["Swedish House Mafia & The Weeknd", "Swedish House Mafia, The Weeknd"] },
       { title: "The Hills", artist: "The Weeknd" },
       { title: "After Hours", artist: "The Weeknd" },
-      { title: "Blinding Lights", artist: "The Weeknd" },
+      { title: "Blinding Lights", artist: "The Weeknd", preferredCollectionNames: ["After Hours", "After Hours (Deluxe)"] },
       { title: "Heaven and Back", artist: "Chase Atlantic", lookupTitle: "HEAVEN AND BACK" },
       { title: "Friends", artist: "Chase Atlantic", lookupTitle: "Friends" },
       { title: "Consume", artist: "Chase Atlantic", lookupTitle: "Consume (feat. GOON DES GARCONS*)" },
@@ -669,8 +668,17 @@
         return titleMatch && artistMatch && result.artworkUrl100;
       });
 
-      // Prefer a result that has both the official cover and a playable preview.
-      return exactMatches.find(result => result.previewUrl) || exactMatches[0] || null;
+      const preferredCollections = (song.preferredCollectionNames || []).map(normaliseMetadata);
+      const rankedMatches = exactMatches
+        .map(result => {
+          const collectionName = normaliseMetadata(result.collectionName);
+          const collectionScore = preferredCollections.includes(collectionName) ? 2 : 0;
+          const previewScore = result.previewUrl ? 1 : 0;
+          return { result, score: collectionScore * 10 + previewScore };
+        })
+        .sort((a, b) => b.score - a.score);
+
+      return rankedMatches[0]?.result || null;
     }
 
     async function lookupITunesTrack(song, index) {
